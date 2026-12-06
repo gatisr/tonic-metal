@@ -33,7 +33,8 @@ import Testing
     let port = Int(UInt16(bigEndian: addr.sin_port))
     #expect(!Net.isFree(port: port, host: "127.0.0.1"))  // shadowing case: specific bind over wildcard
     #expect(!Net.isFree(port: port, host: "0.0.0.0"))
-    // Nobody accepts, so the backlog fills and connects stop answering: still busy, and quickly (CI hit 75 s).
+    // Nobody accepts: on macOS 15 (CI) the backlog fills and connects stop answering. Still busy, and fast
+    // (a blocking connect took 75 s there and then counted the port as free).
     let start = Date()
     for _ in 0..<4 { #expect(!Net.isFree(port: port, host: "127.0.0.1")) }
     #expect(Date().timeIntervalSince(start) < 3)
