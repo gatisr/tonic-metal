@@ -590,27 +590,37 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
 enum Net {
     /// Whether tonic-metal could serve `port`: binds like it does (SO_REUSEADDR), and also nothing
     /// answers on loopback, since that bind still succeeds over another process's wildcard listener.
+    /// Only a refused connection counts as free: a listener too busy to answer in time is still there.
     nonisolated static func isFree(port: Int, host: String) -> Bool {
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
         addr.sin_port = in_port_t(UInt16(port).bigEndian)
         addr.sin_addr.s_addr = host == "0.0.0.0" ? 0 : inet_addr("127.0.0.1")
-        func call(_ f: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Bool {
+        /// 0 on success, else the errno; non-blocking, so a connect waits at most 300 ms.
+        func call(_ f: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Int32) -> Int32 {
             let s = socket(AF_INET, SOCK_STREAM, 0)
-            guard s >= 0 else { return false }
+            guard s >= 0 else { return errno }
             defer { close(s) }
             var one: Int32 = 1
             setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
-            return withUnsafePointer(to: &addr) {
+            _ = fcntl(s, F_SETFL, O_NONBLOCK)
+            let rc = withUnsafePointer(to: &addr) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    f(s, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+                    f(s, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
                 }
             }
+            guard rc != 0 else { return 0 }
+            guard errno == EINPROGRESS else { return errno }
+            var p = pollfd(fd: s, events: Int16(POLLOUT), revents: 0)
+            guard poll(&p, 1, 300) == 1 else { return ETIMEDOUT }
+            var err: Int32 = 0, len = socklen_t(MemoryLayout<Int32>.size)
+            getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &len)
+            return err
         }
-        guard call(bind) else { return false }
+        guard call(bind) == 0 else { return false }
         addr.sin_addr.s_addr = inet_addr("127.0.0.1")
-        return !call(connect)
+        return call(connect) == ECONNREFUSED
     }
 
     nonisolated static func freePort(after port: Int, host: String) -> Int? {
