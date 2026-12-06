@@ -405,12 +405,17 @@ struct SettingsView: View {
     @AppStorage("autoRestart") private var autoRestart = true
     @StateObject private var login = LoginItem()
     @ObservedObject private var server = Server.shared
+    @FocusState private var portFocused: Bool
 
     var body: some View {
         Form {
             Section {
+                // Into range once typed (Return, leaving the field or closing the window), not on every keystroke.
                 TextField(t("set.port"), value: $port, format: .number.grouping(.never))
-                    .onChange(of: port) { p in port = Launch.clampPort(p) }
+                    .focused($portFocused)
+                    .onSubmit { port = Launch.clampPort(port) }
+                    .onChange(of: portFocused) { f in if !f { port = Launch.clampPort(port) } }
+                    .onDisappear { port = Launch.clampPort(port) }
                 help("set.port_help")
                 Toggle(t("set.network"), isOn: $network)
                 help("set.network_help")

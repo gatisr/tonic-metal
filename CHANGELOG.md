@@ -2,6 +2,12 @@
 
 All notable changes to Tonic Metal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-06
+
+### Fixed
+
+- Settings: typing a port is no longer changed to 1024 after the first digit. The port is put into the 1024–65535 range once you press Return, leave the field or close the window.
+
 ## [0.1.0] - 2026-12-06
 
 First release.
@@ -36,4 +42,5 @@ First release.
 - `install.sh`: one command to install or update.
 - CoreML models published as the `models-v1` release.
 
+[0.1.1]: https://github.com/gatisr/tonic-metal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/gatisr/tonic-metal/releases/tag/v0.1.0

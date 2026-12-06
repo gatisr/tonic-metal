@@ -33,7 +33,7 @@ jobs:
           # `loading` while downloading; then `error`, since the CoreML models don't exist yet.
           for _ in $(seq 1 360); do
             kill -0 "$server" 2>/dev/null || break  # crashed: fail now, not after 30 min
-            status=$(curl -fsS 127.0.0.1:7799/v1/health 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' || true)
+            status=$(curl -fsS 127.0.0.1:7799/v1/health 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' 2>/dev/null || true)  # empty until it listens
             case "$status" in ok | error) break ;; esac
             sleep 5
           done
