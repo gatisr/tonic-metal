@@ -1,0 +1,60 @@
+name: Models
+
+# Builds the CoreML models once and publishes them as the `models-v1` release, which the app
+# downloads on first start. Run it by hand (Actions → Models → Run workflow) when the conversion
+# changes; bump the tag here and ModelStore.defaultURL in macos/ together.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+env:
+  TAG: models-v1
+
+jobs:
+  models:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: convert/requirements.txt
+
+      - name: Download the ONNX models (the server does it on first start)
+        run: |
+          cargo build --release
+          PORT=7799 ./target/release/tonic-metal > server.log 2>&1 &
+          server=$!
+          # `loading` while downloading; then `error`, since the CoreML models don't exist yet.
+          for _ in $(seq 1 360); do
+            kill -0 "$server" 2>/dev/null || break  # crashed: fail now, not after 30 min
+            status=$(curl -fsS 127.0.0.1:7799/v1/health 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' || true)
+            case "$status" in ok | error) break ;; esac
+            sleep 5
+          done
+          kill "$server" || true
+          tail -5 server.log
+          test -f models/onnx/tts.json
+
+      - name: Convert to CoreML
+        run: |
+          pip install -r convert/requirements.txt
+          cd convert && python build_models.py
+
+      - name: Package
+        run: macos/package-models.sh models build
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Not "latest": install.sh takes the latest release as the app.
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --latest=false \
+            --title "CoreML models ($TAG)" \
+            --notes "CoreML models the Tonic Metal app downloads on first start. Supertonic 3 weights, BigScience OpenRAIL-M: https://huggingface.co/supertone-oss-archive/supertonic-3"
+          gh release upload "$TAG" build/coreml-fp16.zip build/coreml-fp32.zip --clobber

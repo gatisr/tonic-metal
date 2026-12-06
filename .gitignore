@@ -1,0 +1,12 @@
+/models
+/.venv
+/target
+*.mlpackage
+/output
+.DS_Store
+/fixtures
+__pycache__/
+/data
+*.mlmodelc
+/build
+/macos/.build

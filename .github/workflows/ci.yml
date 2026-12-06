@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # the release runs the same checks first
+
+jobs:
+  check:
+    runs-on: macos-15 # Apple Silicon: CoreML, the app and the binary are arm64-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Rust format
+        run: cargo fmt --check
+      - name: Rust lint
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: Rust tests
+        run: cargo test --release
+
+      - name: Shell lint
+        run: |
+          command -v shellcheck >/dev/null || brew install shellcheck
+          shellcheck macos/build.sh macos/package-models.sh install.sh
+      - name: App build
+        run: swift build -c release --package-path macos
+      - name: App tests
+        run: swift test --package-path macos

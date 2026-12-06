@@ -1,0 +1,26 @@
+[package]
+name = "tonic-metal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+description = "Tonic Studio for Apple Silicon Macs: the same server and Studio, speech on the GPU / Neural Engine via CoreML"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.105"
+ndarray = "0.17.2"
+objc2 = "0.6"
+objc2-core-ml = "0.3.2"
+objc2-foundation = "0.3.2"
+ort = "=2.0.0-rc.15" # same as tonic-studio: dp + text_encoder stay on ONNX Runtime
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-util = "0.7.20"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tonic-studio = { git = "https://github.com/gatisr/tonic-studio.git", tag = "v1.4.0" }
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+strip = true

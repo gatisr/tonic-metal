@@ -1,0 +1,5 @@
+coremltools==9.0
+numpy==2.5.5
+onnx==1.23.2
+onnx2coreml==1.1.0
+onnxruntime==1.32.0
