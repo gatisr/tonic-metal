@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to Tonic Metal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-06
+
+First release.
+
+### Server
+
+- The Tonic Studio server and Studio as a native Apple Silicon binary: the Home Assistant / OpenAI-compatible `/v1/*` API, the web UI and audiobook conversion to MP3. Port 7789 by default, so it runs next to a Tonic Studio container.
+- Diffusion and vocoder on CoreML, ~8–17x faster than Tonic Studio on the CPU:
+  - `fp32` on the GPU, identical to ONNX (SNR ~87 dB);
+  - `fp16` on the Neural Engine, 2x faster again with 5x less memory, slightly lossy.
+- Fixed-shape buckets of 64 / 128 / 256 / 512 frames in one multifunction package; longer chunks fall back to ONNX.
+- A taken port fails at once with a clear message and exit code 2.
+
+### Menu bar app
+
+- Starts, stops and restarts the server; the menu bar icon shows its state.
+- Shows model and precision, voice count, app version, address, working folder, CPU, memory and uptime.
+- Downloads the CoreML models on first start, with progress.
+- One-click fixes:
+  - port in use: the next free port, or stop the process holding it;
+  - crash: automatic restart after 1 s, 5 s and 15 s;
+  - missing models: download again, choose a models folder or switch precision;
+  - engine error: the reason from the server.
+- Watches a `tonic-metal` started from a terminal instead of starting a second one.
+- Live, filterable logs, saved in `~/Library/Logs/Tonic Metal/` and rotated at 5 MB.
+- Settings: port, network access, precision, working folder, models folder, language (English / Latviešu), open at login, auto-start and auto-restart. Changes save at once; server settings offer a restart to apply them.
+- Checks GitHub once a day and shows when a newer version is available.
+
+### Install
+
+- `.dmg` and `.zip` on GitHub Releases, with `SHA256SUMS.txt`.
+- `install.sh`: one command to install or update.
+- CoreML models published as the `models-v1` release.
+
+[0.1.0]: https://github.com/gatisr/tonic-metal/releases/tag/v0.1.0
