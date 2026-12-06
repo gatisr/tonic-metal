@@ -44,6 +44,11 @@ async fn main() -> anyhow::Result<()> {
     if std::env::var_os("PORT").is_none() {
         config.port = DEFAULT_PORT;
     }
+    // Turbo: speech runs on the GPU / Neural Engine, so documents need no pause between chunks to
+    // leave the CPU free (Tonic Studio's Balanced default is 1500 ms); `DEFAULT_THROTTLE_MS` overrides.
+    if std::env::var_os("DEFAULT_THROTTLE_MS").is_none() {
+        config.default_throttle_ms = 0;
+    }
     // Fail fast with a clear message (and exit code 2, which the menu bar app reads) instead of
     // the bare `bind` error, which comes only after the slow model load.
     if let Some(e) = port_taken(&config.host, config.port) {

@@ -1,6 +1,6 @@
 [package]
 name = "tonic-metal"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.92"
 description = "Tonic Studio for Apple Silicon Macs: the same server and Studio, speech on the GPU / Neural Engine via CoreML"

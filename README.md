@@ -122,6 +122,7 @@ All [Tonic Studio environment variables](https://github.com/gatisr/tonic-studio#
 | `PORT` | `7789` | Set `7788` to replace Tonic Studio |
 | `HOST` | `127.0.0.1` | Use `0.0.0.0` for access from other machines |
 | `COREML_PRECISION` | `fp32` | `fp32` = GPU, `fp16` = Neural Engine |
+| `DEFAULT_THROTTLE_MS` | `0` | Turbo: no pause between document chunks (Tonic Studio: `1500`, Balanced) |
 | `MODELS_DIR` / `DATA_DIR` / `OUTPUT_DIR` | `./models` / `./data` / `./output` | Kept separate from the Tonic Studio container |
 
 ## How it works

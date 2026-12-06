@@ -2,6 +2,12 @@
 
 All notable changes to Tonic Metal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-06
+
+### Changed
+
+- Documents convert in Turbo by default (`DEFAULT_THROTTLE_MS=0`): speech runs on the GPU / Neural Engine, so no pause between chunks is needed. Balanced and the other speeds stay available in Studio and the API.
+
 ## [0.1.1] - 2026-12-06
 
 ### Fixed
@@ -42,5 +48,6 @@ First release.
 - `install.sh`: one command to install or update.
 - CoreML models published as the `models-v1` release.
 
+[0.1.2]: https://github.com/gatisr/tonic-metal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/gatisr/tonic-metal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/gatisr/tonic-metal/releases/tag/v0.1.0
