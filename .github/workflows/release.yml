@@ -34,5 +34,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" build/*.dmg build/*.zip build/SHA256SUMS.txt \
-            --title "Tonic Metal $GITHUB_REF_NAME" --generate-notes --verify-tag
+          # A release made by hand on GitHub exists already: keep its text and only add the files.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" build/*.dmg build/*.zip build/SHA256SUMS.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/*.dmg build/*.zip build/SHA256SUMS.txt \
+              --title "Tonic Metal $GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi

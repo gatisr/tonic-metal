@@ -187,7 +187,7 @@ Run the command again to update. The models stay in `~/Library/Application Suppo
 
 ### Releases
 
-- **App:** add the version to [CHANGELOG.md](CHANGELOG.md), then push a tag such as `v0.2.0`. GitHub Actions runs the checks (fmt, clippy, tests, shellcheck, app build and tests), then publishes the `.dmg`, the `.zip` and `SHA256SUMS.txt`.
+- **App:** add the version to [CHANGELOG.md](CHANGELOG.md), then push a tag such as `v0.2.0`. GitHub Actions runs the checks (fmt, clippy, tests, shellcheck, app build and tests), then publishes the `.dmg`, the `.zip` and `SHA256SUMS.txt`. A release created by hand on GitHub works too (but it is not recommended): its text stays, and the files are added when the build is done.
 - **Models:** run **Actions → Models** by hand once, and again only when the conversion changes. It builds the CoreML models on a Mac runner and uploads `coreml-fp16.zip` and `coreml-fp32.zip` to the `models-v1` release. The app downloads them from there.
 
 ## Environment variables
