@@ -658,6 +658,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad320b3b96fb2a455a0726d16efe0a5afdbd34b71dea5bc53b05ea057714d4e"
 
 [[package]]
+name = "hound"
+version = "3.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62adaabb884c94955b19907d60019f4e145d091c75345379e70d1ee696f7854f"
+
+[[package]]
 name = "html5ever"
 version = "0.40.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1776,6 +1782,7 @@ dependencies = [
  "hyper-util",
  "js-sys",
  "log",
+ "mime_guess",
  "percent-encoding",
  "pin-project-lite",
  "quinn",
@@ -2455,14 +2462,21 @@ dependencies = [
 
 [[package]]
 name = "tonic-metal"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "anyhow",
+ "cmake",
+ "hound",
+ "libc",
  "ndarray",
  "objc2",
  "objc2-core-ml",
  "objc2-foundation",
  "ort",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tonic-studio",
@@ -2472,13 +2486,14 @@ dependencies = [
 
 [[package]]
 name = "tonic-studio"
-version = "1.4.0"
-source = "git+https://github.com/gatisr/tonic-studio.git?tag=v1.4.0#05088632ed1c6342c378e5bcf3da9b0aec99dfc0"
+version = "1.5.0"
+source = "git+https://github.com/gatisr/tonic-studio.git?tag=v1.5.0#1d5661d5ad68e80db7b17ef7e5bbd45c483b0a2e"
 dependencies = [
  "anyhow",
  "axum",
  "base64",
  "futures",
+ "hound",
  "id3",
  "libc",
  "mime_guess",

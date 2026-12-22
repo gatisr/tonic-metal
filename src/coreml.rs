@@ -20,7 +20,7 @@ use ort::session::{
 };
 use tokio_util::sync::CancellationToken;
 
-use tonic_studio::engine::{ModelInfo, OnnxBackend, SynthBackend, SynthError};
+use tonic_studio::engine::{ModelInfo, OnnxBackend, SynthBackend, SynthError, VoiceData};
 use tonic_studio::styles::Style;
 
 /// Bucket lengths (text and latent frames) of the multifunction packages; keep in sync with
@@ -348,37 +348,50 @@ impl CoreMlBackend {
     }
 }
 
+impl CoreMlBackend {
+    /// The ONNX fallback for chunks beyond the largest bucket; loaded on first use, with the
+    /// current text-rules switch.
+    fn fallback(&mut self) -> Result<&mut OnnxBackend, SynthError> {
+        if self.fallback.is_none() {
+            tracing::info!("chunk longer than the largest CoreML bucket: loading ONNX fallback");
+            let mut f = OnnxBackend::load(&self.models_dir, self.ort_threads)
+                .map_err(|e| SynthError::Backend(format!("{e:#}")))?;
+            f.set_text_rules(self.info.rules);
+            self.fallback = Some(f);
+        }
+        Ok(self.fallback.as_mut().expect("loaded above"))
+    }
+}
+
 impl SynthBackend for CoreMlBackend {
     fn sample_rate(&self) -> u32 {
         self.info.sample_rate
+    }
+
+    fn set_text_rules(&mut self, on: bool) {
+        self.info.rules = on;
+        if let Some(f) = &mut self.fallback {
+            f.set_text_rules(on);
+        }
     }
 
     fn synth(
         &mut self,
         text: &str,
         lang: &str,
-        style: &Style,
+        voice: &VoiceData,
         steps: u32,
         speed: f32,
         cancel: &CancellationToken,
     ) -> Result<Vec<f32>, SynthError> {
+        let style = tonic_studio::voices::style_of(voice)?;
         let Some(p) = self.info.prepare(&mut self.dp, text, lang, style, speed)? else {
             return Ok(self.info.silence());
         };
         let t = p.text_ids.len();
         let Some(bi) = BUCKETS.iter().position(|&b| b >= t.max(p.latent_len)) else {
-            let fallback = match &mut self.fallback {
-                Some(f) => f,
-                None => {
-                    tracing::info!(
-                        "chunk longer than the largest CoreML bucket: loading ONNX fallback"
-                    );
-                    let f = OnnxBackend::load(&self.models_dir, self.ort_threads)
-                        .map_err(|e| SynthError::Backend(format!("{e:#}")))?;
-                    self.fallback.insert(f)
-                }
-            };
-            return fallback.synth(text, lang, style, steps, speed, cancel);
+            let fallback = self.fallback()?;
+            return fallback.synth(text, lang, voice, steps, speed, cancel);
         };
         let text_emb: Vec<f32> = p
             .text_emb(&mut self.text_enc, style)?
@@ -405,40 +418,4 @@ impl SynthBackend for CoreMlBackend {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pad_and_mask() {
-        assert_eq!(pad_to(&[1., 2., 3., 4.], 2, 2, 3), [1., 2., 0., 3., 4., 0.]);
-        assert_eq!(mask(2, 4), [1., 1., 0., 0.]);
-    }
-
-    #[test]
-    fn multi_array_round_trip_with_strides() {
-        autoreleasepool(|_| {
-            let data: Vec<f32> = (0..2 * 2 * 3).map(|i| i as f32).collect();
-            let a = multi_array(&[1, 4, 3], &data).unwrap();
-            let out = read_3d(&a, 2).unwrap();
-            assert_eq!(out, [0., 1., 3., 4., 6., 7., 9., 10.]);
-            assert!(multi_array(&[1, 2], &[0.0; 3]).is_err());
-        });
-    }
-
-    /// Real models: CoreML output matches ONNX in length and is audible. Needs the built
-    /// packages. `cargo test --release -- --ignored --nocapture`
-    #[test]
-    #[ignore]
-    fn real_model_smoke() {
-        let dir: PathBuf = concat!(env!("CARGO_MANIFEST_DIR"), "/models").into();
-        let styles = tonic_studio::styles::StyleStore::load(&dir, &std::env::temp_dir()).unwrap();
-        let style = styles.get("M3").unwrap();
-        let mut be = CoreMlBackend::load(&dir, 4, Precision::Fp32).unwrap();
-        let tok = CancellationToken::new();
-        let text = "Virtuvē konstatēta ūdens noplūde. Lūdzu, nekavējoties pārbaudiet!";
-        let wav = be.synth(text, "lv", &style, 8, 1.0, &tok).unwrap();
-        let secs = wav.len() as f32 / be.sample_rate() as f32;
-        let rms = (wav.iter().map(|s| s * s).sum::<f32>() / wav.len() as f32).sqrt();
-        assert!(secs > 3.0 && secs < 8.0 && rms > 0.01, "{secs}s rms {rms}");
-    }
-}
+mod tests;

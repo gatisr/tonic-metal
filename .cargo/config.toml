@@ -1,0 +1,5 @@
+# The app supports macOS 13 (LSMinimumSystemVersion): the vendored C/C++ (omnivoice.cpp, ggml) must
+# not be built for the build host's macOS, or newer Metal symbols are bound strongly and dyld
+# refuses to start the binary on older systems.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "13.0"

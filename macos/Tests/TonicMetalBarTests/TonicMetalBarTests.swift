@@ -117,3 +117,27 @@ import Testing
     #expect(!Updates.isNewer("0.2.0", than: "0.2.0"))
     #expect(!Updates.isNewer("0.1.9", than: "0.2.0"))
 }
+
+@Test func decodesModelsList() throws {
+    let json = #"[{"engine":"supertonic","state":"ready","mode":"pinned","idle_minutes":10,"idle_left_s":null,"download_pct":null,"error":null,"text_rules":true},{"engine":"omnivoice","state":"downloading","mode":"idle","download_pct":42}]"#
+    let m = try JSONDecoder().decode([EngineModel].self, from: Data(json.utf8))
+    #expect(m.count == 2 && m[0].idleMinutes == 10 && m[0].error == nil)
+    #expect(m[1].downloadPct == 42 && m[1].idleMinutes == nil)
+}
+
+@Test func decodesStatsWithTwoEngines() throws {
+    let json = #"{"uptime_s":12,"server":{"cpu_pct":1.5,"footprint_mb":40.2},"engines":[{"name":"supertonic","child":null,"last":{"chars":30,"audio_s":2.1,"wall_s":0.3,"rtf":0.14,"steps":10}},{"name":"omnivoice","child":{"pid":123,"cpu_pct":0.1,"footprint_mb":880.0},"last":null}]}"#
+    let s = try JSONDecoder().decode(EngineStats.self, from: Data(json.utf8))
+    #expect(s.engines[0].child == nil && s.engines[0].last?.rtf == 0.14)
+    #expect(s.engines[1].child?.footprintMb == 880.0 && s.engines[1].last == nil)
+}
+
+@Test func aDisabledEngineReadsOffInBothLanguages() throws {
+    let json = #"[{"engine":"voxtream","state":"disabled","mode":"idle"}]"#
+    let m = try JSONDecoder().decode([EngineModel].self, from: Data(json.utf8))
+    #expect(m[0].state == "disabled")
+    for table in [L10n.en, L10n.lv] {
+        #expect(table["model.disabled"] != nil && table["turn_on"] != nil)
+    }
+    #expect(L10n.en["model.disabled"] == "Off")
+}

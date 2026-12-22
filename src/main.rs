@@ -1,10 +1,12 @@
-//! tonic-metal: the tonic-studio server and Studio, native on Apple Silicon with speech on
-//! CoreML (GPU / Neural Engine). Everything but the backend comes from tonic-studio.
+//! tonic-metal: the tonic-studio server and Studio, native on Apple Silicon with three engines:
+//! Supertonic on CoreML (GPU / Neural Engine), OmniVoice voice cloning (Metal, in a `--worker`
+//! child process of this same binary) and VoXtream (MLX, a Python bridge process).
+//! Everything else comes from tonic-studio.
 mod coreml;
+mod engines;
 
 use std::io::IsTerminal;
 
-use coreml::{CoreMlBackend, Precision};
 use tonic_studio::config::Config;
 
 /// Default port, next to tonic-studio's 7788 so both can run while migrating; `PORT` overrides.
@@ -31,8 +33,16 @@ fn port_taken(host: &str, port: u16) -> Option<String> {
         .then(|| "another server is listening on it".into())
 }
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+/// `--worker` (the OmniVoice model process, this same executable) runs before any runtime or config.
+fn main() -> anyhow::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "--worker") {
+        return tonic_metal::omnivoice::worker::run(&args[1..]);
+    }
+    tokio::runtime::Runtime::new()?.block_on(serve())
+}
+
+async fn serve() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -60,20 +70,5 @@ async fn main() -> anyhow::Result<()> {
         );
         std::process::exit(2);
     }
-    let precision = match std::env::var("COREML_PRECISION").as_deref() {
-        Ok("fp16") => Precision::Fp16,
-        Ok("fp32") | Err(_) => Precision::Fp32,
-        Ok(v) => {
-            tracing::warn!("COREML_PRECISION={v:?} is not fp32 or fp16, using fp32");
-            Precision::Fp32
-        }
-    };
-    tonic_studio::api::serve_with(config, move |cfg| {
-        Ok(Box::new(CoreMlBackend::load(
-            &cfg.models_dir,
-            cfg.ort_threads,
-            precision,
-        )?))
-    })
-    .await
+    tonic_studio::api::serve_with(config, engines::engines()).await
 }

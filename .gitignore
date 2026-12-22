@@ -10,3 +10,5 @@ __pycache__/
 *.mlmodelc
 /build
 /macos/.build
+plan.md
+REPORT.md

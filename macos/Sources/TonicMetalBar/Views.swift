@@ -111,10 +111,10 @@ struct PopoverView: View {
                 }
                 row(t("uptime")) { Text(Self.uptime.string(from: st.uptime) ?? "") }
             }
+            if s.phase == .running { EnginesView(port: port) }
         }
         .font(.callout)
     }
-
     private var downloadCard: some View {
         let cfg = s.config, mb = { (b: Int64) in ByteCountFormatter.string(fromByteCount: b, countStyle: .file) }
         return VStack(alignment: .leading, spacing: 6) {

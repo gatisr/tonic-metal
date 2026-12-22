@@ -17,8 +17,12 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Ninja
+        run: command -v ninja >/dev/null || brew install ninja
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

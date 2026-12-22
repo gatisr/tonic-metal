@@ -1,0 +1,3 @@
+[submodule "vendor/omnivoice.cpp"]
+	path = vendor/omnivoice.cpp
+	url = https://github.com/ServeurpersoCom/omnivoice.cpp

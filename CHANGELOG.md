@@ -2,6 +2,23 @@
 
 All notable changes to Tonic Metal. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- **OmniVoice** (Metal): clone a voice from a short recording in Studio → Voices → New voice, then use it in documents, the API and Home Assistant. The first use downloads ~700 MB.
+- **VoXtream3** (MLX): 72 languages with a female and a male voice each, and voice cloning without a transcript. About 12× faster than real time after warm-up. Needs Python 3.12 or 3.13. The first use downloads ~0.5 GB; the first clone adds about 1 GB and needs macOS 14.
+- Only Supertonic is on at first. Turn the others on in Studio → Settings, where their files can also be deleted.
+- Load, unload and memory mode for each engine, in the menu bar and in Studio. OmniVoice and VoXtream free their memory after 3 idle minutes.
+- From Tonic Studio 1.5.0: the style mixer, text rules per engine, Whisper transcription and the new Voices page. See its [changelog](https://github.com/gatisr/tonic-studio/blob/main/CHANGELOG.md).
+
+The OmniVoice and VoXtream weights are CC-BY-NC-4.0: **non-commercial use only**.
+
+### Changed
+
+- The voice decides the engine, and the engines run in parallel: a Home Assistant message does not wait for a long document on another engine.
+- Building from source needs `cmake`, `ninja` and the submodule `vendor/omnivoice.cpp` (`git clone --recurse-submodules`).
+
 ## [0.1.2] - 2026-12-06
 
 ### Changed
@@ -48,6 +65,7 @@ First release.
 - `install.sh`: one command to install or update.
 - CoreML models published as the `models-v1` release.
 
+[0.2.0]: https://github.com/gatisr/tonic-metal/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/gatisr/tonic-metal/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/gatisr/tonic-metal/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/gatisr/tonic-metal/releases/tag/v0.1.0

@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 VERSION="${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
 APP="build/Tonic Metal.app"
 
-cargo build --release
+cargo build --release ${CARGO_CONFIG_PATCH:+--config "$CARGO_CONFIG_PATCH"}
 swift build -c release --package-path macos
 
 rm -rf "$APP"

@@ -11,11 +11,18 @@ jobs:
     runs-on: macos-15 # Apple Silicon: CoreML, the app and the binary are arm64-only
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
 
+      - uses: actions/setup-python@v5 # the VoXtream mock bridge in `cargo test` runs on Python 3.12
+        with:
+          python-version: "3.12"
+      - name: Ninja
+        run: command -v ninja >/dev/null || brew install ninja
       - name: Rust format
         run: cargo fmt --check
       - name: Rust lint
